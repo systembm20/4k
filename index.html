@@ -1,0 +1,2961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RhythmVerse - 4K音乐游戏</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+@font-face {
+    font-family: 'GameFont';
+    src: local('Microsoft YaHei'), local('PingFang SC'), local('sans-serif');
+}
+
+body {
+    background: #0a0a0f;
+    color: #fff;
+    font-family: 'GameFont', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* ===== 粒子背景 ===== */
+#particles-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* ===== 场景容器 ===== */
+.scene {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+.scene.active {
+    display: flex;
+    opacity: 1;
+}
+
+/* ===== 标题界面 ===== */
+#title-scene {
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%);
+}
+.title-logo {
+    font-size: 72px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    letter-spacing: 8px;
+    animation: titlePulse 3s ease-in-out infinite;
+    margin-bottom: 10px;
+}
+.title-subtitle {
+    font-size: 18px;
+    color: #8888aa;
+    letter-spacing: 12px;
+    margin-bottom: 60px;
+}
+.title-prompt {
+    font-size: 20px;
+    color: #aaa;
+    animation: blink 1.5s ease-in-out infinite;
+    cursor: pointer;
+    padding: 15px 40px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 30px;
+    transition: all 0.3s;
+}
+.title-prompt:hover {
+    border-color: #667eea;
+    color: #667eea;
+    background: rgba(102,126,234,0.1);
+}
+.title-version {
+    position: absolute;
+    bottom: 20px;
+    right: 30px;
+    font-size: 12px;
+    color: #444;
+}
+
+@keyframes titlePulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.02); filter: brightness(1.2); }
+}
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* ===== 主界面 ===== */
+#main-scene {
+    background: radial-gradient(ellipse at top, #16213e 0%, #0a0a0f 100%);
+}
+.main-menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    max-width: 600px;
+    padding: 20px;
+}
+.menu-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 35px 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+}
+.menu-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.03));
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.menu-card:hover {
+    transform: translateY(-5px) scale(1.02);
+    border-color: rgba(102,126,234,0.5);
+    box-shadow: 0 10px 40px rgba(102,126,234,0.15);
+}
+.menu-card:hover::before { opacity: 1; }
+.menu-card:active { transform: translateY(-2px) scale(0.98); }
+.menu-card-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+    display: block;
+}
+.menu-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.menu-card-desc {
+    font-size: 12px;
+    color: #666;
+}
+.main-header {
+    margin-bottom: 40px;
+    text-align: center;
+}
+.main-header h1 {
+    font-size: 36px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.main-header p {
+    color: #555;
+    margin-top: 5px;
+}
+
+/* ===== 曲包选择 ===== */
+#pack-scene {
+    background: radial-gradient(ellipse at bottom, #1a1a2e 0%, #0a0a0f 100%);
+    padding: 40px;
+}
+.scene-header {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+}
+.scene-header h2 {
+    font-size: 28px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.btn-back {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #aaa;
+    padding: 8px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+.btn-back:hover {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+.pack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 900px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.pack-grid::-webkit-scrollbar { width: 4px; }
+.pack-grid::-webkit-scrollbar-track { background: transparent; }
+.pack-grid::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+.pack-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 25px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+}
+.pack-card:hover {
+    border-color: rgba(102,126,234,0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(102,126,234,0.1);
+}
+.pack-card-cover {
+    width: 100%;
+    height: 120px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #667eea33, #764ba233);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+.pack-card h3 { font-size: 16px; margin-bottom: 5px; }
+.pack-card p { font-size: 12px; color: #666; }
+.pack-song-count {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(102,126,234,0.8);
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+}
+
+/* ===== 曲目选择 ===== */
+#select-scene {
+    background: radial-gradient(ellipse at left, #1a1a2e 0%, #0a0a0f 100%);
+    padding: 40px;
+}
+.song-list-container {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    gap: 25px;
+    max-height: 65vh;
+}
+.song-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.song-list::-webkit-scrollbar { width: 4px; }
+.song-list::-webkit-scrollbar-track { background: transparent; }
+.song-list::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+.song-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 15px 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.song-item:hover, .song-item.selected {
+    background: rgba(102,126,234,0.1);
+    border-color: rgba(102,126,234,0.3);
+}
+.song-item.selected {
+    border-color: #667eea;
+    box-shadow: 0 0 20px rgba(102,126,234,0.15);
+}
+.song-thumb {
+    width: 50px; height: 50px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #667eea44, #764ba244);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+.song-info { flex: 1; }
+.song-info h4 { font-size: 15px; margin-bottom: 3px; }
+.song-info p { font-size: 12px; color: #666; }
+.song-diff {
+    display: flex;
+    gap: 5px;
+}
+.diff-badge {
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+.diff-badge.easy { background: rgba(76,175,80,0.2); color: #4CAF50; }
+.diff-badge.hard { background: rgba(255,152,0,0.2); color: #FF9800; }
+.diff-badge.expert { background: rgba(244,67,54,0.2); color: #F44336; }
+.diff-badge.master { background: rgba(156,39,176,0.2); color: #9C27B0; }
+.diff-badge:hover, .diff-badge.active {
+    transform: scale(1.1);
+    filter: brightness(1.3);
+    border-color: currentColor;
+}
+
+.song-detail-panel {
+    width: 300px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 25px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.detail-cover {
+    width: 200px; height: 200px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #667eea55, #764ba255);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    margin-bottom: 20px;
+}
+.detail-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 16px;
+}
+.detail-title { font-size: 20px; font-weight: 700; margin-bottom: 5px; text-align: center; }
+.detail-artist { font-size: 14px; color: #888; margin-bottom: 20px; }
+.detail-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.stat-item {
+    text-align: center;
+    padding: 10px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 10px;
+}
+.stat-item .stat-val { font-size: 20px; font-weight: 700; color: #667eea; }
+.stat-item .stat-label { font-size: 10px; color: #555; margin-top: 3px; }
+.btn-play {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+}
+.btn-play:hover {
+    transform: scale(1.03);
+    box-shadow: 0 5px 25px rgba(102,126,234,0.4);
+}
+.btn-play:active { transform: scale(0.98); }
+
+/* ===== 故事模式 ===== */
+#story-scene {
+    background: radial-gradient(ellipse at top right, #1a1a2e 0%, #0a0a0f 100%);
+    padding: 40px;
+}
+.story-container {
+    width: 100%;
+    max-width: 800px;
+}
+.chapter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.chapter-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 20px 25px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.chapter-card:hover {
+    border-color: rgba(102,126,234,0.4);
+    transform: translateX(5px);
+}
+.chapter-card.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.chapter-num {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea33, #764ba233);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.chapter-card.locked .chapter-num { background: rgba(255,255,255,0.05); }
+.chapter-info { flex: 1; }
+.chapter-info h3 { font-size: 16px; margin-bottom: 4px; }
+.chapter-info p { font-size: 12px; color: #666; }
+.chapter-status {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    background: rgba(76,175,80,0.2);
+    color: #4CAF50;
+}
+.chapter-card.locked .chapter-status {
+    background: rgba(255,255,255,0.05);
+    color: #555;
+}
+.chapter-progress {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+.chapter-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 2px;
+    transition: width 0.5s;
+}
+
+/* ===== 设置界面 ===== */
+#settings-scene {
+    background: radial-gradient(ellipse at bottom left, #1a1a2e 0%, #0a0a0f 100%);
+    padding: 40px;
+}
+.settings-container {
+    width: 100%;
+    max-width: 600px;
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.settings-group {
+    margin-bottom: 25px;
+}
+.settings-group-title {
+    font-size: 14px;
+    color: #667eea;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(102,126,234,0.2);
+}
+.setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.setting-label {
+    font-size: 14px;
+}
+.setting-label small {
+    display: block;
+    font-size: 11px;
+    color: #555;
+    margin-top: 2px;
+}
+.setting-control { display: flex; align-items: center; gap: 10px; }
+.slider-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+input[type="range"] {
+    -webkit-appearance: none;
+    width: 150px;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #667eea;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(102,126,234,0.5);
+}
+.slider-val {
+    font-size: 14px;
+    color: #667eea;
+    min-width: 35px;
+    text-align: right;
+}
+.toggle-switch {
+    width: 44px; height: 24px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.3s;
+}
+.toggle-switch.active { background: #667eea; }
+.toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.3s;
+}
+.toggle-switch.active::after { transform: translateX(20px); }
+select.game-select {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #ccc;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.key-bind-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #ccc;
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    min-width: 40px;
+    text-align: center;
+    transition: all 0.3s;
+    font-family: monospace;
+}
+.key-bind-btn:hover {
+    border-color: #667eea;
+    color: #667eea;
+}
+.key-bind-btn.listening {
+    border-color: #f44336;
+    color: #f44336;
+    animation: blink 0.5s infinite;
+}
+.key-binds-row {
+    display: flex;
+    gap: 8px;
+}
+
+/* ===== 外部文件导入 ===== */
+.import-section {
+    margin-top: 15px;
+    padding: 15px;
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.1);
+    border-radius: 12px;
+    text-align: center;
+}
+.import-section p { font-size: 12px; color: #666; margin-bottom: 10px; }
+.btn-import {
+    background: rgba(102,126,234,0.2);
+    border: 1px solid rgba(102,126,234,0.3);
+    color: #667eea;
+    padding: 8px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.3s;
+    margin: 4px;
+}
+.btn-import:hover {
+    background: rgba(102,126,234,0.3);
+}
+
+/* ===== 游戏场景 ===== */
+#game-scene {
+    background: #050508;
+}
+#game-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+}
+.game-hud {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 5;
+    pointer-events: none;
+}
+.hud-score {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    text-align: right;
+}
+.hud-score .score-val {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #667eea, #f093fb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hud-score .combo-val {
+    font-size: 14px;
+    color: #888;
+}
+.hud-combo-display {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.hud-combo-display.show { opacity: 1; }
+.hud-combo-display .combo-num {
+    font-size: 64px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hud-combo-display .combo-text {
+    font-size: 16px;
+    color: #888;
+    letter-spacing: 4px;
+}
+.hud-judge {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity 0.1s, transform 0.15s;
+}
+.hud-judge.show {
+    opacity: 1;
+    animation: judgePopIn 0.3s ease;
+}
+@keyframes judgePopIn {
+    0% { transform: translate(-50%, -50%) scale(1.5); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
+.judge-perfect { color: #FFD700; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+.judge-great { color: #667eea; text-shadow: 0 0 20px rgba(102,126,234,0.5); }
+.judge-good { color: #4CAF50; text-shadow: 0 0 20px rgba(76,175,80,0.5); }
+.judge-miss { color: #F44336; text-shadow: 0 0 20px rgba(244,67,54,0.5); }
+.hud-progress {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 3px;
+    background: rgba(255,255,255,0.05);
+}
+.hud-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    width: 0%;
+    transition: width 0.1s;
+}
+.hud-left {
+    position: absolute;
+    top: 20px;
+    left: 30px;
+}
+.hud-song-title {
+    font-size: 14px;
+    color: #888;
+}
+.hud-accuracy {
+    font-size: 12px;
+    color: #555;
+    margin-top: 3px;
+}
+.btn-pause {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.05);
+    border: none;
+    color: #888;
+    padding: 8px 20px;
+    border-radius: 15px;
+    cursor: pointer;
+    font-size: 13px;
+    pointer-events: all;
+    transition: all 0.3s;
+    z-index: 6;
+}
+.btn-pause:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+/* ===== 暂停/结算弹窗 ===== */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+}
+.modal-overlay.show {
+    display: flex;
+}
+.modal-box {
+    background: rgba(20,20,35,0.95);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    min-width: 350px;
+    animation: modalIn 0.3s ease;
+}
+@keyframes modalIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.modal-box h2 {
+    font-size: 28px;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+.result-stat {
+    padding: 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 10px;
+}
+.result-stat .r-val { font-size: 24px; font-weight: 700; color: #667eea; }
+.result-stat .r-label { font-size: 11px; color: #555; }
+.result-grade {
+    font-size: 72px;
+    font-weight: 900;
+    margin: 10px 0;
+    background: linear-gradient(135deg, #FFD700, #FFA000);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 15px;
+}
+.modal-btn {
+    padding: 10px 25px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    color: #ccc;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+.modal-btn:hover {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+.modal-btn.primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+    color: #fff;
+}
+.modal-btn.primary:hover {
+    box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+}
+
+/* ===== 故事对话 ===== */
+.story-dialog-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.9);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 100;
+    padding: 40px;
+}
+.story-dialog-overlay.show { display: flex; }
+.story-dialog-box {
+    width: 100%;
+    max-width: 700px;
+    background: rgba(20,20,35,0.9);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 40px;
+}
+.story-char-name {
+    font-size: 14px;
+    color: #667eea;
+    margin-bottom: 10px;
+    font-weight: 700;
+}
+.story-dialog-text {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #ccc;
+    min-height: 60px;
+}
+.story-dialog-hint {
+    text-align: center;
+    font-size: 12px;
+    color: #444;
+    margin-top: 15px;
+    animation: blink 1.5s infinite;
+}
+
+/* ===== 通知 ===== */
+.notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: rgba(20,20,35,0.95);
+    border: 1px solid rgba(102,126,234,0.3);
+    border-radius: 12px;
+    padding: 12px 25px;
+    font-size: 14px;
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.notification.show {
+    transform: translateX(-50%) translateY(0);
+}
+
+/* ===== 加载 ===== */
+.loading-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(5,5,8,0.95);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 150;
+    flex-direction: column;
+    gap: 20px;
+}
+.loading-overlay.show { display: flex; }
+.loading-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(255,255,255,0.1);
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: #888; font-size: 14px; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .title-logo { font-size: 42px; }
+    .main-menu { grid-template-columns: 1fr; max-width: 300px; }
+    .song-list-container { flex-direction: column; }
+    .song-detail-panel { width: 100%; }
+    .detail-cover { width: 120px; height: 120px; }
+    .pack-grid { grid-template-columns: 1fr; }
+    .result-stats { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<!-- 标题界面 -->
+<div id="title-scene" class="scene active">
+    <div class="title-logo">RhythmVerse</div>
+    <div class="title-subtitle">4K RHYTHM GAME</div>
+    <div class="title-prompt" onclick="goToScene('main-scene')">▶ 点击开始</div>
+    <div class="title-version">v1.0.0 | HTML5</div>
+</div>
+
+<!-- 主界面 -->
+<div id="main-scene" class="scene">
+    <div class="main-header">
+        <h1>RhythmVerse</h1>
+        <p>选择游戏模式</p>
+    </div>
+    <div class="main-menu">
+        <div class="menu-card" onclick="goToScene('select-scene')">
+            <span class="menu-card-icon">🎵</span>
+            <div class="menu-card-title">自由游玩</div>
+            <div class="menu-card-desc">选择喜欢的曲目自由演奏</div>
+        </div>
+        <div class="menu-card" onclick="goToScene('pack-scene')">
+            <span class="menu-card-icon">📦</span>
+            <div class="menu-card-title">曲包选择</div>
+            <div class="menu-card-desc">浏览和管理曲包</div>
+        </div>
+        <div class="menu-card" onclick="goToScene('story-scene')">
+            <span class="menu-card-icon">📖</span>
+            <div class="menu-card-title">故事模式</div>
+            <div class="menu-card-desc">跟随剧情解锁新曲目</div>
+        </div>
+        <div class="menu-card" onclick="goToScene('settings-scene')">
+            <span class="menu-card-icon">⚙️</span>
+            <div class="menu-card-title">设置</div>
+            <div class="menu-card-desc">自定义游戏选项</div>
+        </div>
+    </div>
+</div>
+
+<!-- 曲包选择 -->
+<div id="pack-scene" class="scene">
+    <div class="scene-header">
+        <h2>📦 曲包选择</h2>
+        <button class="btn-back" onclick="goToScene('main-scene')">← 返回</button>
+    </div>
+    <div class="pack-grid" id="pack-grid"></div>
+    <div class="import-section">
+        <p>📂 导入自定义曲包 (支持JSON格式的曲包文件)</p>
+        <button class="btn-import" onclick="document.getElementById('import-pack-file').click()">导入曲包</button>
+        <input type="file" id="import-pack-file" accept=".json" style="display:none" onchange="importPack(event)">
+    </div>
+</div>
+
+<!-- 曲目选择 -->
+<div id="select-scene" class="scene">
+    <div class="scene-header">
+        <h2>🎵 选择曲目</h2>
+        <div>
+            <button class="btn-back" onclick="goToScene('main-scene')" style="margin-right:8px">← 返回</button>
+            <button class="btn-import" onclick="document.getElementById('import-chart-file').click()">📂 导入谱面</button>
+            <button class="btn-import" onclick="document.getElementById('import-audio-file').click()">🎧 导入音频</button>
+            <input type="file" id="import-chart-file" accept=".json,.osu,.mc" style="display:none" onchange="importChart(event)">
+            <input type="file" id="import-audio-file" accept="audio/*" style="display:none" onchange="importAudio(event)">
+        </div>
+    </div>
+    <div class="song-list-container">
+        <div class="song-list" id="song-list"></div>
+        <div class="song-detail-panel" id="song-detail">
+            <div class="detail-cover" id="detail-cover">🎵</div>
+            <div class="detail-title" id="detail-title">选择一首曲目</div>
+            <div class="detail-artist" id="detail-artist">-</div>
+            <div class="detail-stats" id="detail-stats">
+                <div class="stat-item"><div class="stat-val" id="stat-bpm">-</div><div class="stat-label">BPM</div></div>
+                <div class="stat-item"><div class="stat-val" id="stat-notes">-</div><div class="stat-label">NOTE数</div></div>
+                <div class="stat-item"><div class="stat-val" id="stat-level">-</div><div class="stat-label">等级</div></div>
+                <div class="stat-item"><div class="stat-val" id="stat-best">-</div><div class="stat-label">最佳</div></div>
+            </div>
+            <div class="song-diff" id="diff-selector" style="margin-bottom:15px;"></div>
+            <button class="btn-play" id="btn-play" onclick="startGame()">▶ 开始游戏</button>
+        </div>
+    </div>
+</div>
+
+<!-- 故事模式 -->
+<div id="story-scene" class="scene">
+    <div class="scene-header">
+        <h2>📖 故事模式</h2>
+        <button class="btn-back" onclick="goToScene('main-scene')">← 返回</button>
+    </div>
+    <div class="story-container">
+        <div class="chapter-list" id="chapter-list"></div>
+    </div>
+</div>
+
+<!-- 设置界面 -->
+<div id="settings-scene" class="scene">
+    <div class="scene-header">
+        <h2>⚙️ 设置</h2>
+        <button class="btn-back" onclick="goToScene('main-scene')">← 返回</button>
+    </div>
+    <div class="settings-container">
+        <div class="settings-group">
+            <div class="settings-group-title">🎵 音频</div>
+            <div class="setting-item">
+                <div class="setting-label">音乐音量</div>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="80" id="vol-music" oninput="updateSetting('musicVol', this.value)">
+                    <span class="slider-val" id="vol-music-val">80</span>
+                </div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">音效音量</div>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="70" id="vol-sfx" oninput="updateSetting('sfxVol', this.value)">
+                    <span class="slider-val" id="vol-sfx-val">70</span>
+                </div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">
+                    音频偏移
+                    <small>正值延后，负值提前 (ms)</small>
+                </div>
+                <div class="slider-container">
+                    <input type="range" min="-200" max="200" value="0" id="audio-offset" oninput="updateSetting('offset', this.value)">
+                    <span class="slider-val" id="audio-offset-val">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-title">🎮 游戏</div>
+            <div class="setting-item">
+                <div class="setting-label">
+                    下落速度
+                    <small>音符下落速度倍率</small>
+                </div>
+                <div class="slider-container">
+                    <input type="range" min="5" max="30" value="15" id="note-speed" oninput="updateSetting('speed', this.value)">
+                    <span class="slider-val" id="note-speed-val">1.5x</span>
+                </div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">按键绑定 (4K)</div>
+                <div class="key-binds-row">
+                    <button class="key-bind-btn" id="key-0" onclick="startKeyBind(0)">D</button>
+                    <button class="key-bind-btn" id="key-1" onclick="startKeyBind(1)">F</button>
+                    <button class="key-bind-btn" id="key-2" onclick="startKeyBind(2)">J</button>
+                    <button class="key-bind-btn" id="key-3" onclick="startKeyBind(3)">K</button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">背景暗化</div>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="70" id="bg-dim" oninput="updateSetting('bgDim', this.value)">
+                    <span class="slider-val" id="bg-dim-val">70%</span>
+                </div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">显示判定线特效</div>
+                <div class="toggle-switch active" id="toggle-effects" onclick="toggleSwitch(this, 'showEffects')"></div>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">显示打击音效</div>
+                <div class="toggle-switch active" id="toggle-hitsound" onclick="toggleSwitch(this, 'hitSound')"></div>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-title">🖥 显示</div>
+            <div class="setting-item">
+                <div class="setting-label">皮肤主题</div>
+                <select class="game-select" id="skin-select" onchange="updateSetting('skin', this.value)">
+                    <option value="default">默认</option>
+                    <option value="neon">霓虹</option>
+                    <option value="sakura">樱花</option>
+                    <option value="cyber">赛博</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <div class="setting-label">判定显示位置</div>
+                <select class="game-select" id="judge-pos" onchange="updateSetting('judgePos', this.value)">
+                    <option value="center">居中</option>
+                    <option value="top">顶部</option>
+                    <option value="judgeline">判定线上方</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 游戏场景 -->
+<div id="game-scene" class="scene">
+    <canvas id="game-canvas"></canvas>
+    <div class="game-hud">
+        <div class="hud-left">
+            <div class="hud-song-title" id="hud-song-title">-</div>
+            <div class="hud-accuracy" id="hud-accuracy">100.00%</div>
+        </div>
+        <div class="hud-score">
+            <div class="score-val" id="hud-score">0000000</div>
+            <div class="combo-val" id="hud-combo-small">0x Combo</div>
+        </div>
+        <div class="hud-combo-display" id="hud-combo">
+            <div class="combo-num" id="hud-combo-num">0</div>
+            <div class="combo-text">COMBO</div>
+        </div>
+        <div class="hud-judge" id="hud-judge"></div>
+        <div class="hud-progress">
+            <div class="hud-progress-fill" id="hud-progress"></div>
+        </div>
+        <button class="btn-pause" onclick="togglePause()">⏸ 暂停</button>
+    </div>
+</div>
+
+<!-- 暂停弹窗 -->
+<div class="modal-overlay" id="pause-modal">
+    <div class="modal-box">
+        <h2>⏸ 暂停</h2>
+        <div class="modal-buttons">
+            <button class="modal-btn" onclick="resumeGame()">▶ 继续</button>
+            <button class="modal-btn" onclick="restartGame()">🔄 重试</button>
+            <button class="modal-btn" onclick="quitGame()">🚪 退出</button>
+        </div>
+    </div>
+</div>
+
+<!-- 结算弹窗 -->
+<div class="modal-overlay" id="result-modal">
+    <div class="modal-box">
+        <h2>🎵 演奏完成</h2>
+        <div class="result-grade" id="result-grade">S</div>
+        <div class="result-stats">
+            <div class="result-stat"><div class="r-val" id="r-score">0</div><div class="r-label">分数</div></div>
+            <div class="result-stat"><div class="r-val" id="r-combo">0</div><div class="r-label">最大连击</div></div>
+            <div class="result-stat"><div class="r-val" id="r-perfect">0</div><div class="r-label">Perfect</div></div>
+            <div class="result-stat"><div class="r-val" id="r-great">0</div><div class="r-label">Great</div></div>
+            <div class="result-stat"><div class="r-val" id="r-good">0</div><div class="r-label">Good</div></div>
+            <div class="result-stat"><div class="r-val" id="r-miss">0</div><div class="r-label">Miss</div></div>
+        </div>
+        <div class="result-stat" style="margin-bottom:15px"><div class="r-val" id="r-accuracy">100.00%</div><div class="r-label">准确率</div></div>
+        <div class="modal-buttons">
+            <button class="modal-btn" onclick="restartGame()">🔄 重试</button>
+            <button class="modal-btn primary" onclick="quitGame()">✓ 返回</button>
+        </div>
+    </div>
+</div>
+
+<!-- 故事对话 -->
+<div class="story-dialog-overlay" id="story-dialog">
+    <div class="story-dialog-box">
+        <div class="story-char-name" id="story-char"></div>
+        <div class="story-dialog-text" id="story-text"></div>
+        <div class="story-dialog-hint">点击继续...</div>
+    </div>
+</div>
+
+<!-- 通知 -->
+<div class="notification" id="notification"></div>
+
+<!-- 加载 -->
+<div class="loading-overlay" id="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loading-text">加载中...</div>
+</div>
+
+<script>
+// ============================================
+// ===== 游戏数据与状态管理 =====
+// ============================================
+
+const GameState = {
+    settings: {
+        musicVol: 80,
+        sfxVol: 70,
+        offset: 0,
+        speed: 15,
+        keys: ['d', 'f', 'j', 'k'],
+        bgDim: 70,
+        showEffects: true,
+        hitSound: true,
+        skin: 'default',
+        judgePos: 'center'
+    },
+    currentScene: 'title-scene',
+    selectedSong: null,
+    selectedDiff: 'hard',
+    selectedPack: null,
+    bestScores: {},
+
+    save() {
+        try {
+            localStorage.setItem('rhythmverse_settings', JSON.stringify(this.settings));
+            localStorage.setItem('rhythmverse_scores', JSON.stringify(this.bestScores));
+            localStorage.setItem('rhythmverse_story', JSON.stringify(StoryData.progress));
+        } catch(e) {}
+    },
+    load() {
+        try {
+            const s = localStorage.getItem('rhythmverse_settings');
+            if (s) Object.assign(this.settings, JSON.parse(s));
+            const sc = localStorage.getItem('rhythmverse_scores');
+            if (sc) this.bestScores = JSON.parse(sc);
+            const st = localStorage.getItem('rhythmverse_story');
+            if (st) StoryData.progress = JSON.parse(st);
+        } catch(e) {}
+    }
+};
+
+// ===== 曲包与曲目数据 =====
+const SongDatabase = {
+    packs: [
+        {
+            id: 'default',
+            name: '默认曲包',
+            desc: '内置示例曲目',
+            icon: '🎵',
+            songs: ['tutorial', 'cyber_night', 'sakura_wind', 'electric_dream', 'midnight_run']
+        },
+        {
+            id: 'electronic',
+            name: '电子律动',
+            desc: '电子音乐精选集',
+            icon: '⚡',
+            songs: ['synth_wave', 'bass_drop', 'neon_lights']
+        },
+        {
+            id: 'classical',
+            name: '古典重奏',
+            desc: '经典乐曲改编',
+            icon: '🎻',
+            songs: ['moonlight', 'turkish_march']
+        }
+    ],
+    songs: {
+        tutorial: {
+            title: '初心者之歌',
+            artist: 'RhythmVerse',
+            bpm: 120,
+            icon: '🌟',
+            diffs: {
+                easy: { level: 1, notes: null },
+                hard: { level: 3, notes: null }
+            }
+        },
+        cyber_night: {
+            title: 'Cyber Night',
+            artist: 'DJ Nexus',
+            bpm: 140,
+            icon: '🌃',
+            diffs: {
+                easy: { level: 3, notes: null },
+                hard: { level: 7, notes: null },
+                expert: { level: 10, notes: null }
+            }
+        },
+        sakura_wind: {
+            title: '桜風',
+            artist: 'Haruka',
+            bpm: 128,
+            icon: '🌸',
+            diffs: {
+                easy: { level: 2, notes: null },
+                hard: { level: 5, notes: null },
+                expert: { level: 8, notes: null }
+            }
+        },
+        electric_dream: {
+            title: 'Electric Dream',
+            artist: 'Volt',
+            bpm: 150,
+            icon: '⚡',
+            diffs: {
+                hard: { level: 6, notes: null },
+                expert: { level: 9, notes: null },
+                master: { level: 12, notes: null }
+            }
+        },
+        midnight_run: {
+            title: 'Midnight Run',
+            artist: 'Shadow',
+            bpm: 160,
+            icon: '🌙',
+            diffs: {
+                hard: { level: 7, notes: null },
+                expert: { level: 11, notes: null }
+            }
+        },
+        synth_wave: {
+            title: 'Synth Wave',
+            artist: 'Retro',
+            bpm: 130,
+            icon: '🎹',
+            diffs: {
+                easy: { level: 2, notes: null },
+                hard: { level: 5, notes: null },
+                expert: { level: 8, notes: null }
+            }
+        },
+        bass_drop: {
+            title: 'Bass Drop',
+            artist: 'WubWub',
+            bpm: 175,
+            icon: '🔊',
+            diffs: {
+                hard: { level: 8, notes: null },
+                expert: { level: 11, notes: null },
+                master: { level: 13, notes: null }
+            }
+        },
+        neon_lights: {
+            title: 'Neon Lights',
+            artist: 'Glow',
+            bpm: 135,
+            icon: '💡',
+            diffs: {
+                easy: { level: 3, notes: null },
+                hard: { level: 6, notes: null }
+            }
+        },
+        moonlight: {
+            title: '月光ソナタ',
+            artist: 'Beethoven Arr.',
+            bpm: 100,
+            icon: '🌕',
+            diffs: {
+                easy: { level: 4, notes: null },
+                hard: { level: 7, notes: null },
+                expert: { level: 10, notes: null }
+            }
+        },
+        turkish_march: {
+            title: 'トルコ行進曲',
+            artist: 'Mozart Arr.',
+            bpm: 140,
+            icon: '🎼',
+            diffs: {
+                hard: { level: 6, notes: null },
+                expert: { level: 9, notes: null }
+            }
+        }
+    },
+
+    // 谱面生成器 - 为没有手动谱面的曲目自动生成
+    generateChart(songId, diff) {
+        const song = this.songs[songId];
+        if (!song) return [];
+        const bpm = song.bpm;
+        const diffData = song.diffs[diff];
+        if (!diffData) return [];
+
+        if (diffData.notes) return diffData.notes;
+
+        // 自动生成谱面
+        const level = diffData.level;
+        const notes = [];
+        const beatInterval = 60000 / bpm;
+        const duration = 45000; // 45秒
+        const density = 0.2 + level * 0.08; // 音符密度
+
+        let time = 2000; // 2秒开始
+        const seed = this.hashCode(songId + diff);
+        let rng = seed;
+
+        const nextRng = () => {
+            rng = (rng * 1664525 + 1013904223) & 0x7fffffff;
+            return rng / 0x7fffffff;
+        };
+
+        while (time < duration) {
+            const numNotes = Math.floor(nextRng() * Math.min(3, 1 + level / 4)) + 1;
+            const usedLanes = new Set();
+            for (let i = 0; i < numNotes; i++) {
+                let lane;
+                do { lane = Math.floor(nextRng() * 4); } while (usedLanes.has(lane));
+                usedLanes.add(lane);
+
+                const note = { time: Math.round(time), lane: lane };
+                // 长条音符
+                if (level >= 4 && nextRng() < 0.15) {
+                    note.holdDuration = Math.round(beatInterval * (1 + Math.floor(nextRng() * 3)));
+                }
+                notes.push(note);
+            }
+            time += beatInterval / density * (0.5 + nextRng() * 1.0);
+        }
+
+        notes.sort((a, b) => a.time - b.time);
+        diffData.notes = notes;
+        return notes;
+    },
+
+    hashCode(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash = hash & hash;
+        }
+        return Math.abs(hash);
+    },
+
+    getSongsForPack(packId) {
+        const pack = this.packs.find(p => p.id === packId);
+        if (!pack) return [];
+        return pack.songs.map(id => ({ id, ...this.songs[id] })).filter(s => s.title);
+    },
+
+    getAllSongs() {
+        return Object.keys(this.songs).map(id => ({ id, ...this.songs[id] }));
+    }
+};
+
+// ===== 故事数据 =====
+const StoryData = {
+    progress: { chapter: 1, completed: [] },
+    chapters: [
+        {
+            id: 1,
+            title: '序章：觉醒之音',
+            desc: '在这个音律即是力量的世界里，你的旅程从这里开始...',
+            dialogs: [
+                { char: '???', text: '你醒了？太好了...我等你很久了。' },
+                { char: '???', text: '这个世界正在失去它的旋律。音符在消散，节奏在崩塌。' },
+                { char: 'Aria', text: '我叫Aria，是这个世界的守护者之一。而你...是被选中的演奏者。' },
+                { char: 'Aria', text: '只有通过演奏，才能恢复世界的和谐。你准备好了吗？' },
+                { char: 'Aria', text: '让我们从最基础的旋律开始吧。跟着节奏，感受音乐的力量！' },
+            ],
+            songId: 'tutorial',
+            diff: 'easy',
+            requiredScore: 500000
+        },
+        {
+            id: 2,
+            title: '第一章：霓虹都市',
+            desc: '跟随Aria来到了充满电子音乐的城市...',
+            dialogs: [
+                { char: 'Aria', text: '做得不错！我能感觉到，这个世界的旋律正在慢慢恢复。' },
+                { char: 'Aria', text: '接下来我们要去的地方，是霓虹都市——一个被电子音乐统治的城市。' },
+                { char: 'Nexus', text: '哈？又来了一个自称演奏者的家伙？' },
+                { char: 'Nexus', text: '想要通过这里？先证明你的实力吧！' },
+            ],
+            songId: 'cyber_night',
+            diff: 'hard',
+            requiredScore: 600000
+        },
+        {
+            id: 3,
+            title: '第二章：樱之谷',
+            desc: '穿过都市，来到了宁静的樱花谷...',
+            dialogs: [
+                { char: 'Nexus', text: '不错嘛...看来你确实有两下子。那我就认可你吧。' },
+                { char: 'Aria', text: '接下来的路，会通往樱之谷。那里的旋律更加细腻...需要你用心去感受。' },
+                { char: 'Haruka', text: '欢迎来到樱之谷。这里的音乐，是用灵魂演奏的。' },
+                { char: 'Haruka', text: '请闭上眼睛...让樱花引导你的手指。' },
+            ],
+            songId: 'sakura_wind',
+            diff: 'hard',
+            requiredScore: 650000
+        },
+        {
+            id: 4,
+            title: '第三章：雷霆风暴',
+            desc: '最终挑战即将到来...',
+            dialogs: [
+                { char: 'Aria', text: '我们已经恢复了大部分的旋律...但最后的碎片在风暴之中。' },
+                { char: 'Aria', text: '那是整个世界最强烈的节奏，只有真正的演奏者才能驾驭。' },
+                { char: '???', text: '你...终于来了。我是这个世界的最后一段旋律。' },
+                { char: 'Volt', text: '击败我，就能让一切恢复。来吧，让我看看你的全力！' },
+            ],
+            songId: 'electric_dream',
+            diff: 'expert',
+            requiredScore: 700000
+        },
+        {
+            id: 5,
+            title: '终章：和谐之歌',
+            desc: '世界的旋律已经完全恢复...',
+            dialogs: [
+                { char: 'Volt', text: '太精彩了...这就是真正的演奏者之力。' },
+                { char: 'Aria', text: '感谢你...世界的旋律已经完全恢复了。' },
+                { char: 'Aria', text: '但旅程不会在这里结束。因为音乐...是永恒的。' },
+                { char: 'Aria', text: '随时回来演奏吧，演奏者。这个世界会一直等着你。' },
+                { char: '', text: '🎵 感谢游玩 RhythmVerse 故事模式！🎵' },
+            ],
+            songId: 'midnight_run',
+            diff: 'hard',
+            requiredScore: 600000
+        }
+    ]
+};
+
+// ============================================
+// ===== 粒子背景系统 =====
+// ============================================
+
+class ParticleSystem {
+    constructor() {
+        this.canvas = document.getElementById('particles-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.init();
+        this.animate();
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+
+    init() {
+        this.particles = [];
+        for (let i = 0; i < 60; i++) {
+            this.particles.push({
+                x: Math.random() * this.canvas.width,
+                y: Math.random() * this.canvas.height,
+                size: Math.random() * 2 + 0.5,
+                speedX: (Math.random() - 0.5) * 0.3,
+                speedY: (Math.random() - 0.5) * 0.3,
+                opacity: Math.random() * 0.3 + 0.1,
+                hue: Math.random() * 60 + 220 // blue-purple range
+            });
+        }
+    }
+
+    animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.particles.forEach(p => {
+            p.x += p.speedX;
+            p.y += p.speedY;
+            if (p.x < 0) p.x = this.canvas.width;
+            if (p.x > this.canvas.width) p.x = 0;
+            if (p.y < 0) p.y = this.canvas.height;
+            if (p.y > this.canvas.height) p.y = 0;
+
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            this.ctx.fillStyle = `hsla(${p.hue}, 60%, 60%, ${p.opacity})`;
+            this.ctx.fill();
+        });
+
+        // Draw connections
+        for (let i = 0; i < this.particles.length; i++) {
+            for (let j = i + 1; j < this.particles.length; j++) {
+                const dx = this.particles[i].x - this.particles[j].x;
+                const dy = this.particles[i].y - this.particles[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 120) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.particles[i].x, this.particles[i].y);
+                    this.ctx.lineTo(this.particles[j].x, this.particles[j].y);
+                    this.ctx.strokeStyle = `rgba(102, 126, 234, ${0.05 * (1 - dist / 120)})`;
+                    this.ctx.stroke();
+                }
+            }
+        }
+
+        requestAnimationFrame(() => this.animate());
+    }
+}
+
+// ============================================
+// ===== 音频系统 =====
+// ============================================
+
+class AudioSystem {
+    constructor() {
+        this.ctx = null;
+        this.musicGain = null;
+        this.sfxGain = null;
+        this.currentSource = null;
+        this.audioBuffer = null;
+        this.customAudioBuffer = null;
+        this.startTime = 0;
+        this.pauseTime = 0;
+        this.isPlaying = false;
+    }
+
+    init() {
+        if (this.ctx) return;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.musicGain = this.ctx.createGain();
+        this.sfxGain = this.ctx.createGain();
+        this.musicGain.connect(this.ctx.destination);
+        this.sfxGain.connect(this.ctx.destination);
+        this.updateVolumes();
+    }
+
+    updateVolumes() {
+        if (!this.musicGain) return;
+        this.musicGain.gain.value = GameState.settings.musicVol / 100;
+        this.sfxGain.gain.value = GameState.settings.sfxVol / 100;
+    }
+
+    // 生成合成音乐
+    generateMusic(songId) {
+        this.init();
+        const song = SongDatabase.songs[songId];
+        if (!song) return;
+
+        const bpm = song.bpm;
+        const duration = 50;
+        const sampleRate = this.ctx.sampleRate;
+        const buffer = this.ctx.createBuffer(2, sampleRate * duration, sampleRate);
+        const left = buffer.getChannelData(0);
+        const right = buffer.getChannelData(1);
+
+        const seed = SongDatabase.hashCode(songId);
+        let rng = seed;
+        const nextRng = () => {
+            rng = (rng * 1664525 + 1013904223) & 0x7fffffff;
+            return rng / 0x7fffffff;
+        };
+
+        // Generate chord progressions based on BPM
+        const beatLen = 60 / bpm;
+        const chords = [];
+        const scales = [
+            [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88],
+            [277.18, 311.13, 349.23, 369.99, 415.30, 466.16, 523.25]
+        ];
+        const scale = scales[Math.floor(nextRng() * scales.length)];
+
+        // Create chord progression
+        const progression = [];
+        for (let i = 0; i < 8; i++) {
+            const root = Math.floor(nextRng() * 7);
+            progression.push([
+                scale[root],
+                scale[(root + 2) % 7],
+                scale[(root + 4) % 7]
+            ]);
+        }
+
+        // Fill audio buffer
+        for (let i = 0; i < left.length; i++) {
+            const t = i / sampleRate;
+            const beat = t / beatLen;
+            const measure = Math.floor(beat / 4);
+            const chordIdx = measure % progression.length;
+            const chord = progression[chordIdx];
+
+            let sample = 0;
+
+            // Pad synth
+            chord.forEach((freq, idx) => {
+                const f = freq * (1 + Math.sin(t * 0.5) * 0.002);
+                sample += Math.sin(2 * Math.PI * f * t) * 0.08;
+                sample += Math.sin(2 * Math.PI * f * 2 * t) * 0.03;
+            });
+
+            // Bass
+            const bassFreq = chord[0] / 2;
+            sample += Math.sin(2 * Math.PI * bassFreq * t) * 0.15;
+
+            // Kick on beats
+            const beatPos = beat % 1;
+            if (beatPos < 0.05) {
+                const kickT = beatPos / 0.05;
+                sample += Math.sin(2 * Math.PI * (150 - 100 * kickT) * beatPos) * (1 - kickT) * 0.3;
+            }
+
+            // Hi-hat on off-beats
+            const halfBeatPos = (beat * 2) % 1;
+            if (halfBeatPos < 0.02) {
+                sample += (nextRng() * 2 - 1) * (1 - halfBeatPos / 0.02) * 0.1;
+            }
+
+            // Melody line
+            const melodyBeat = Math.floor(beat * 2);
+            const melodyNote = scale[(melodyBeat * 3 + Math.floor(nextRng() * 100)) % 7] * 2;
+            const melodyEnv = Math.max(0, 1 - ((beat * 2) % 1) * 3);
+            sample += Math.sin(2 * Math.PI * melodyNote * t) * 0.06 * melodyEnv;
+
+            // Fade in/out
+            const fadeIn = Math.min(1, t / 2);
+            const fadeOut = Math.min(1, (duration - t) / 2);
+            sample *= fadeIn * fadeOut;
+
+            // Soft clip
+            sample = Math.tanh(sample * 1.5) * 0.6;
+
+            left[i] = sample;
+            right[i] = sample;
+        }
+
+        this.audioBuffer = buffer;
+    }
+
+    loadCustomAudio(arrayBuffer) {
+        this.init();
+        return this.ctx.decodeAudioData(arrayBuffer).then(buffer => {
+            this.customAudioBuffer = buffer;
+            showNotification('✓ 音频加载成功');
+        }).catch(e => {
+            showNotification('✗ 音频加载失败');
+        });
+    }
+
+    play() {
+        this.init();
+        if (this.currentSource) {
+            try { this.currentSource.stop(); } catch(e) {}
+        }
+
+        const buffer = this.customAudioBuffer || this.audioBuffer;
+        if (!buffer) return;
+
+        this.currentSource = this.ctx.createBufferSource();
+        this.currentSource.buffer = buffer;
+        this.currentSource.connect(this.musicGain);
+
+        const offset = this.pauseTime;
+        this.startTime = this.ctx.currentTime - offset;
+        this.currentSource.start(0, offset);
+        this.isPlaying = true;
+    }
+
+    pause() {
+        if (!this.isPlaying) return;
+        this.pauseTime = this.ctx.currentTime - this.startTime;
+        if (this.currentSource) {
+            try { this.currentSource.stop(); } catch(e) {}
+        }
+        this.isPlaying = false;
+    }
+
+    stop() {
+        this.pause();
+        this.pauseTime = 0;
+    }
+
+    getCurrentTime() {
+        if (!this.isPlaying) return this.pauseTime * 1000;
+        return (this.ctx.currentTime - this.startTime) * 1000;
+    }
+
+    getDuration() {
+        const buffer = this.customAudioBuffer || this.audioBuffer;
+        return buffer ? buffer.duration * 1000 : 50000;
+    }
+
+    playHitSound() {
+        if (!GameState.settings.hitSound) return;
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.frequency.value = 800;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+    }
+}
+
+const audio = new AudioSystem();
+
+// ============================================
+// ===== 游戏引擎 =====
+// ============================================
+
+class GameEngine {
+    constructor() {
+        this.canvas = document.getElementById('game-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.notes = [];
+        this.activeNotes = [];
+        this.score = 0;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.judges = { perfect: 0, great: 0, good: 0, miss: 0 };
+        this.isRunning = false;
+        this.isPaused = false;
+        this.animId = null;
+        this.lanePressed = [false, false, false, false];
+        this.laneEffects = [0, 0, 0, 0]; // effect timers
+        this.holdNotes = {}; // track held notes
+        this.judgeWindows = { perfect: 45, great: 90, good: 135 };
+        this.effects = []; // visual effects
+        this.songId = '';
+        this.diff = '';
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+
+        // Calculate game field dimensions
+        this.fieldWidth = Math.min(400, this.canvas.width * 0.5);
+        this.fieldX = (this.canvas.width - this.fieldWidth) / 2;
+        this.laneWidth = this.fieldWidth / 4;
+        this.judgeLine = this.canvas.height * 0.85;
+        this.noteHeight = 20;
+    }
+
+    start(songId, diff) {
+        this.songId = songId;
+        this.diff = diff;
+        this.notes = SongDatabase.generateChart(songId, diff);
+        this.activeNotes = this.notes.map(n => ({
+            ...n,
+            hit: false,
+            missed: false,
+            holdProgress: 0,
+            holdCompleted: false
+        }));
+        this.score = 0;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.judges = { perfect: 0, great: 0, good: 0, miss: 0 };
+        this.effects = [];
+        this.holdNotes = {};
+        this.isRunning = true;
+        this.isPaused = false;
+
+        // Generate or use custom audio
+        if (!audio.customAudioBuffer) {
+            audio.generateMusic(songId);
+        }
+        audio.pauseTime = 0;
+        audio.play();
+
+        // Update HUD
+        const song = SongDatabase.songs[songId];
+        document.getElementById('hud-song-title').textContent = song ? song.title : songId;
+
+        this.gameLoop();
+    }
+
+    gameLoop() {
+        if (!this.isRunning) return;
+        if (this.isPaused) {
+            this.animId = requestAnimationFrame(() => this.gameLoop());
+            return;
+        }
+
+        const currentTime = audio.getCurrentTime() + GameState.settings.offset;
+        const speed = GameState.settings.speed / 10; // speed multiplier
+
+        this.update(currentTime, speed);
+        this.render(currentTime, speed);
+        this.updateHUD(currentTime);
+
+        // Check if song ended
+        if (currentTime > audio.getDuration() + 2000) {
+            this.end();
+            return;
+        }
+
+        // Check if all notes processed
+        const allDone = this.activeNotes.every(n => n.hit || n.missed);
+        if (allDone && this.activeNotes.length > 0 && currentTime > this.activeNotes[this.activeNotes.length - 1].time + 3000) {
+            this.end();
+            return;
+        }
+
+        this.animId = requestAnimationFrame(() => this.gameLoop());
+    }
+
+    update(currentTime, speed) {
+        // Check for missed notes
+        this.activeNotes.forEach(note => {
+            if (note.hit || note.missed) return;
+            if (currentTime > note.time + this.judgeWindows.good) {
+                note.missed = true;
+                this.onJudge('miss', note.lane);
+            }
+        });
+
+        // Update hold notes
+        for (const key in this.holdNotes) {
+            const note = this.holdNotes[key];
+            if (!this.lanePressed[note.lane]) {
+                // Released too early
+                delete this.holdNotes[key];
+            } else if (currentTime >= note.time + note.holdDuration) {
+                // Hold completed
+                note.holdCompleted = true;
+                this.score += 50;
+                delete this.holdNotes[key];
+            }
+        }
+
+        // Update effects
+        this.effects = this.effects.filter(e => {
+            e.life -= 16;
+            return e.life > 0;
+        });
+
+        // Update lane effects
+        this.laneEffects = this.laneEffects.map(e => Math.max(0, e - 16));
+    }
+
+    render(currentTime, speed) {
+        const ctx = this.ctx;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        // Clear
+        ctx.fillStyle = `rgba(5, 5, 8, ${GameState.settings.bgDim / 100})`;
+        ctx.fillRect(0, 0, w, h);
+
+        const fx = this.fieldX;
+        const fw = this.fieldWidth;
+        const lw = this.laneWidth;
+        const jl = this.judgeLine;
+
+        // Game field background
+        const gradient = ctx.createLinearGradient(fx, 0, fx + fw, 0);
+        gradient.addColorStop(0, 'rgba(30, 30, 50, 0.6)');
+        gradient.addColorStop(0.5, 'rgba(20, 20, 40, 0.8)');
+        gradient.addColorStop(1, 'rgba(30, 30, 50, 0.6)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(fx, 0, fw, h);
+
+        // Lane dividers
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+            ctx.beginPath();
+            ctx.moveTo(fx + i * lw, 0);
+            ctx.lineTo(fx + i * lw, h);
+            ctx.stroke();
+        }
+
+        // Judge line
+        const jlGlow = ctx.createLinearGradient(fx, jl - 2, fx + fw, jl - 2);
+        const skinColors = this.getSkinColors();
+        jlGlow.addColorStop(0, 'transparent');
+        jlGlow.addColorStop(0.2, skinColors[0]);
+        jlGlow.addColorStop(0.5, skinColors[1]);
+        jlGlow.addColorStop(0.8, skinColors[2]);
+        jlGlow.addColorStop(1, 'transparent');
+        ctx.fillStyle = jlGlow;
+        ctx.fillRect(fx, jl - 2, fw, 4);
+
+        // Judge line glow
+        if (GameState.settings.showEffects) {
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = skinColors[1];
+            ctx.fillRect(fx, jl - 1, fw, 2);
+            ctx.shadowBlur = 0;
+        }
+
+        // Lane press effects
+        for (let i = 0; i < 4; i++) {
+            if (this.lanePressed[i] || this.laneEffects[i] > 0) {
+                const alpha = this.lanePressed[i] ? 0.15 : (this.laneEffects[i] / 200) * 0.15;
+                const pressGrad = ctx.createLinearGradient(0, jl, 0, jl - 200);
+                pressGrad.addColorStop(0, `rgba(102, 126, 234, ${alpha})`);
+                pressGrad.addColorStop(1, 'transparent');
+                ctx.fillStyle = pressGrad;
+                ctx.fillRect(fx + i * lw, jl - 200, lw, 200);
+            }
+        }
+
+        // Render notes
+        const travelTime = 1500 / speed;
+        const noteColors = this.getNoteColors();
+
+        this.activeNotes.forEach(note => {
+            if (note.hit || note.missed) return;
+
+            const timeDiff = note.time - currentTime;
+            const y = jl - (timeDiff / travelTime) * jl;
+
+            if (y < -100 || y > h + 100) return;
+
+            const nx = fx + note.lane * lw + 4;
+            const nw = lw - 8;
+
+            // Hold note trail
+            if (note.holdDuration) {
+                const endTime = note.time + note.holdDuration;
+                const endTimeDiff = endTime - currentTime;
+                const endY = jl - (endTimeDiff / travelTime) * jl;
+
+                const holdGrad = ctx.createLinearGradient(0, endY, 0, y);
+                holdGrad.addColorStop(0, noteColors[note.lane] + '88');
+                holdGrad.addColorStop(1, noteColors[note.lane] + 'cc');
+                ctx.fillStyle = holdGrad;
+
+                const holdRadius = 6;
+                const holdX = nx + 2;
+                const holdW = nw - 4;
+                const holdTop = Math.min(endY, y);
+                const holdBot = Math.max(endY, y);
+                ctx.beginPath();
+                ctx.roundRect(holdX, holdTop, holdW, holdBot - holdTop, holdRadius);
+                ctx.fill();
+            }
+
+            // Note body
+            ctx.fillStyle = noteColors[note.lane];
+            ctx.shadowBlur = GameState.settings.showEffects ? 8 : 0;
+            ctx.shadowColor = noteColors[note.lane];
+            this.drawNote(ctx, nx, y - this.noteHeight / 2, nw, this.noteHeight, 6);
+            ctx.shadowBlur = 0;
+        });
+
+        // Render lane key indicators at bottom
+        const keyLabels = GameState.settings.keys.map(k => k.toUpperCase());
+        for (let i = 0; i < 4; i++) {
+            const kx = fx + i * lw + lw / 2;
+            const ky = jl + 40;
+            ctx.fillStyle = this.lanePressed[i] ? '#667eea' : 'rgba(255,255,255,0.15)';
+            ctx.font = `bold 16px monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(keyLabels[i], kx, ky);
+        }
+
+        // Render effects
+        if (GameState.settings.showEffects) {
+            this.effects.forEach(e => {
+                const alpha = e.life / e.maxLife;
+                const size = (1 - alpha) * 40 + 10;
+                ctx.strokeStyle = `${e.color}${Math.floor(alpha * 255).toString(16).padStart(2, '0')}`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, size, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Particles
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i / 4) * Math.PI * 2 + (1 - alpha) * 3;
+                    const pr = size * 0.7;
+                    ctx.fillStyle = ctx.strokeStyle;
+                    ctx.beginPath();
+                    ctx.arc(e.x + Math.cos(angle) * pr, e.y + Math.sin(angle) * pr, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+    }
+
+    drawNote(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+
+        // Highlight on top
+        const highlight = ctx.createLinearGradient(0, y, 0, y + h);
+        highlight.addColorStop(0, 'rgba(255,255,255,0.25)');
+        highlight.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+        highlight.addColorStop(1, 'rgba(0,0,0,0.1)');
+        ctx.fillStyle = highlight;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+    }
+
+    getSkinColors() {
+        const skins = {
+            default: ['#667eea', '#764ba2', '#667eea'],
+            neon: ['#00ffff', '#ff00ff', '#00ff00'],
+            sakura: ['#ff69b4', '#ff1493', '#ff69b4'],
+            cyber: ['#00d4ff', '#7b2ff7', '#00d4ff']
+        };
+        return skins[GameState.settings.skin] || skins.default;
+    }
+
+    getNoteColors() {
+        const skins = {
+            default: ['#667eea', '#764ba2', '#f093fb', '#667eea'],
+            neon: ['#00ffff', '#ff00ff', '#00ff00', '#ffff00'],
+            sakura: ['#ff69b4', '#ff1493', '#da70d6', '#ff69b4'],
+            cyber: ['#00d4ff', '#7b2ff7', '#ff0080', '#00d4ff']
+        };
+        return skins[GameState.settings.skin] || skins.default;
+    }
+
+    pressLane(lane) {
+        if (lane < 0 || lane > 3 || !this.isRunning || this.isPaused) return;
+        this.lanePressed[lane] = true;
+        this.laneEffects[lane] = 200;
+
+        const currentTime = audio.getCurrentTime() + GameState.settings.offset;
+
+        // Find closest unhit note in this lane
+        let closestNote = null;
+        let closestDiff = Infinity;
+
+        for (const note of this.activeNotes) {
+            if (note.hit || note.missed || note.lane !== lane) continue;
+            const diff = Math.abs(note.time - currentTime);
+            if (diff < closestDiff && diff <= this.judgeWindows.good) {
+                closestDiff = diff;
+                closestNote = note;
+            }
+        }
+
+        if (closestNote) {
+            closestNote.hit = true;
+            let judge;
+            if (closestDiff <= this.judgeWindows.perfect) judge = 'perfect';
+            else if (closestDiff <= this.judgeWindows.great) judge = 'great';
+            else judge = 'good';
+
+            this.onJudge(judge, lane);
+
+            if (closestNote.holdDuration) {
+                this.holdNotes[`${closestNote.time}_${lane}`] = closestNote;
+            }
+
+            audio.playHitSound();
+
+            // Add effect
+            if (GameState.settings.showEffects) {
+                this.effects.push({
+                    x: this.fieldX + lane * this.laneWidth + this.laneWidth / 2,
+                    y: this.judgeLine,
+                    color: this.getNoteColors()[lane],
+                    life: 400,
+                    maxLife: 400
+                });
+            }
+        }
+    }
+
+    releaseLane(lane) {
+        if (lane < 0 || lane > 3) return;
+        this.lanePressed[lane] = false;
+    }
+
+    onJudge(judge, lane) {
+        this.judges[judge]++;
+
+        if (judge === 'miss') {
+            this.combo = 0;
+        } else {
+            this.combo++;
+            this.maxCombo = Math.max(this.maxCombo, this.combo);
+
+            const scoreMap = { perfect: 1000, great: 700, good: 400 };
+            this.score += scoreMap[judge] + Math.min(this.combo, 100) * 2;
+        }
+
+        // Update judge display
+        const judgeEl = document.getElementById('hud-judge');
+        judgeEl.textContent = judge.toUpperCase();
+        judgeEl.className = `hud-judge show judge-${judge}`;
+        clearTimeout(this._judgeTimer);
+        this._judgeTimer = setTimeout(() => judgeEl.classList.remove('show'), 500);
+
+        // Update combo display
+        const comboEl = document.getElementById('hud-combo');
+        if (this.combo >= 2) {
+            comboEl.classList.add('show');
+            document.getElementById('hud-combo-num').textContent = this.combo;
+        } else {
+            comboEl.classList.remove('show');
+        }
+    }
+
+    updateHUD(currentTime) {
+        document.getElementById('hud-score').textContent = this.score.toString().padStart(7, '0');
+        document.getElementById('hud-combo-small').textContent = `${this.combo}x Combo`;
+
+        const totalJudges = this.judges.perfect + this.judges.great + this.judges.good + this.judges.miss;
+        let accuracy = 100;
+        if (totalJudges > 0) {
+            accuracy = ((this.judges.perfect * 100 + this.judges.great * 70 + this.judges.good * 40) / totalJudges);
+        }
+        document.getElementById('hud-accuracy').textContent = accuracy.toFixed(2) + '%';
+
+        const progress = Math.min(100, (currentTime / audio.getDuration()) * 100);
+        document.getElementById('hud-progress').style.width = progress + '%';
+    }
+
+    end() {
+        this.isRunning = false;
+        audio.stop();
+        if (this.animId) cancelAnimationFrame(this.animId);
+
+        // Calculate results
+        const totalNotes = this.activeNotes.length;
+        const totalJudges = this.judges.perfect + this.judges.great + this.judges.good + this.judges.miss;
+        let accuracy = 100;
+        if (totalJudges > 0) {
+            accuracy = ((this.judges.perfect * 100 + this.judges.great * 70 + this.judges.good * 40) / totalJudges);
+        }
+
+        let grade = 'D';
+        if (accuracy >= 98) grade = 'SS';
+        else if (accuracy >= 95) grade = 'S';
+        else if (accuracy >= 90) grade = 'A';
+        else if (accuracy >= 80) grade = 'B';
+        else if (accuracy >= 70) grade = 'C';
+
+        // Save best score
+        const key = `${this.songId}_${this.diff}`;
+        if (!GameState.bestScores[key] || this.score > GameState.bestScores[key]) {
+            GameState.bestScores[key] = this.score;
+        }
+        GameState.save();
+
+        // Show results
+        document.getElementById('r-score').textContent = this.score.toLocaleString();
+        document.getElementById('r-combo').textContent = this.maxCombo;
+        document.getElementById('r-perfect').textContent = this.judges.perfect;
+        document.getElementById('r-great').textContent = this.judges.great;
+        document.getElementById('r-good').textContent = this.judges.good;
+        document.getElementById('r-miss').textContent = this.judges.miss;
+        document.getElementById('r-accuracy').textContent = accuracy.toFixed(2) + '%';
+        document.getElementById('result-grade').textContent = grade;
+
+        document.getElementById('result-modal').classList.add('show');
+
+        // Story mode check
+        if (GameState._storyChapter) {
+            const chapter = StoryData.chapters.find(c => c.id === GameState._storyChapter);
+            if (chapter && this.score >= chapter.requiredScore) {
+                if (!StoryData.progress.completed.includes(chapter.id)) {
+                    StoryData.progress.completed.push(chapter.id);
+                    StoryData.progress.chapter = Math.max(StoryData.progress.chapter, chapter.id + 1);
+                    GameState.save();
+                    showNotification('🎉 故事章节完成！已解锁下一章');
+                }
+            }
+            GameState._storyChapter = null;
+        }
+    }
+
+    pause() {
+        this.isPaused = true;
+        audio.pause();
+    }
+
+    resume() {
+        this.isPaused = false;
+        audio.play();
+    }
+
+    destroy() {
+        this.isRunning = false;
+        audio.stop();
+        if (this.animId) cancelAnimationFrame(this.animId);
+    }
+}
+
+const game = new GameEngine();
+
+// ============================================
+// ===== UI控制逻辑 =====
+// ============================================
+
+function goToScene(sceneId) {
+    document.querySelectorAll('.scene').forEach(s => {
+        s.classList.remove('active');
+    });
+
+    // Init scene content
+    switch (sceneId) {
+        case 'pack-scene': renderPacks(); break;
+        case 'select-scene': renderSongList(); break;
+        case 'story-scene': renderStory(); break;
+        case 'settings-scene': loadSettingsUI(); break;
+    }
+
+    setTimeout(() => {
+        document.getElementById(sceneId).classList.add('active');
+    }, 50);
+
+    GameState.currentScene = sceneId;
+}
+
+// ===== 曲包渲染 =====
+function renderPacks() {
+    const grid = document.getElementById('pack-grid');
+    grid.innerHTML = '';
+
+    SongDatabase.packs.forEach(pack => {
+        const songs = SongDatabase.getSongsForPack(pack.id);
+        const card = document.createElement('div');
+        card.className = 'pack-card';
+        card.innerHTML = `
+            <span class="pack-song-count">${songs.length} 曲</span>
+            <div class="pack-card-cover">${pack.icon}</div>
+            <h3>${pack.name}</h3>
+            <p>${pack.desc}</p>
+        `;
+        card.onclick = () => {
+            GameState.selectedPack = pack.id;
+            goToScene('select-scene');
+        };
+        grid.appendChild(card);
+    });
+}
+
+// ===== 曲目列表渲染 =====
+function renderSongList(filterPack) {
+    const list = document.getElementById('song-list');
+    list.innerHTML = '';
+
+    const packId = filterPack || GameState.selectedPack;
+    let songs;
+    if (packId) {
+        songs = SongDatabase.getSongsForPack(packId);
+    } else {
+        songs = SongDatabase.getAllSongs();
+    }
+
+    songs.forEach(song => {
+        const item = document.createElement('div');
+        item.className = 'song-item';
+        const diffs = Object.keys(song.diffs || {});
+        item.innerHTML = `
+            <div class="song-thumb">${song.icon || '🎵'}</div>
+            <div class="song-info">
+                <h4>${song.title}</h4>
+                <p>${song.artist} | BPM ${song.bpm}</p>
+            </div>
+            <div class="song-diff">
+                ${diffs.map(d => `<span class="diff-badge ${d}">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`).join('')}
+            </div>
+        `;
+        item.onclick = () => selectSong(song.id, item);
+        list.appendChild(item);
+    });
+
+    // Select first song by default
+    if (songs.length > 0) {
+        selectSong(songs[0].id, list.children[0]);
+    }
+}
+
+function selectSong(songId, element) {
+    document.querySelectorAll('.song-item').forEach(s => s.classList.remove('selected'));
+    if (element) element.classList.add('selected');
+
+    const song = SongDatabase.songs[songId];
+    if (!song) return;
+
+    GameState.selectedSong = songId;
+
+    document.getElementById('detail-title').textContent = song.title;
+    document.getElementById('detail-artist').textContent = song.artist;
+    document.getElementById('stat-bpm').textContent = song.bpm;
+
+    // Diff selector
+    const diffSelector = document.getElementById('diff-selector');
+    const diffs = Object.keys(song.diffs);
+    diffSelector.innerHTML = diffs.map(d =>
+        `<span class="diff-badge ${d} ${d === GameState.selectedDiff ? 'active' : ''}" onclick="selectDiff('${d}')">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`
+    ).join('');
+
+    if (!diffs.includes(GameState.selectedDiff)) {
+        GameState.selectedDiff = diffs[0];
+        diffSelector.innerHTML = diffs.map(d =>
+            `<span class="diff-badge ${d} ${d === GameState.selectedDiff ? 'active' : ''}" onclick="selectDiff('${d}')">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`
+        ).join('');
+    }
+
+    updateDetailStats();
+}
+
+function selectDiff(diff) {
+    GameState.selectedDiff = diff;
+    document.querySelectorAll('.diff-badge').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll(`.diff-badge.${diff}`).forEach(b => b.classList.add('active'));
+    updateDetailStats();
+}
+
+function updateDetailStats() {
+    const songId = GameState.selectedSong;
+    const diff = GameState.selectedDiff;
+    const song = SongDatabase.songs[songId];
+    if (!song || !song.diffs[diff]) return;
+
+    const chart = SongDatabase.generateChart(songId, diff);
+    document.getElementById('stat-notes').textContent = chart.length;
+    document.getElementById('stat-level').textContent = 'Lv.' + song.diffs[diff].level;
+
+    const key = `${songId}_${diff}`;
+    const best = GameState.bestScores[key];
+    document.getElementById('stat-best').textContent = best ? best.toLocaleString() : '-';
+}
+
+// ===== 故事模式渲染 =====
+function renderStory() {
+    const list = document.getElementById('chapter-list');
+    list.innerHTML = '';
+
+    StoryData.chapters.forEach(chapter => {
+        const isUnlocked = chapter.id <= StoryData.progress.chapter;
+        const isCompleted = StoryData.progress.completed.includes(chapter.id);
+
+        const card = document.createElement('div');
+        card.className = `chapter-card ${isUnlocked ? '' : 'locked'}`;
+        card.innerHTML = `
+            <div class="chapter-num">${isUnlocked ? chapter.id : '🔒'}</div>
+            <div class="chapter-info">
+                <h3>${isUnlocked ? chapter.title : '???'}</h3>
+                <p>${isUnlocked ? chapter.desc : '完成前一章节以解锁'}</p>
+                ${isUnlocked ? `<div class="chapter-progress"><div class="chapter-progress-fill" style="width:${isCompleted ? 100 : 0}%"></div></div>` : ''}
+            </div>
+            <div class="chapter-status">${isCompleted ? '✓ 完成' : (isUnlocked ? '▶ 开始' : '🔒 锁定')}</div>
+        `;
+
+        if (isUnlocked) {
+            card.onclick = () => startStoryChapter(chapter.id);
+        }
+
+        list.appendChild(card);
+    });
+}
+
+function startStoryChapter(chapterId) {
+    const chapter = StoryData.chapters.find(c => c.id === chapterId);
+    if (!chapter) return;
+
+    // Show dialogs first
+    showStoryDialog(chapter.dialogs, 0, () => {
+        // After dialogs, start the song
+        GameState._storyChapter = chapterId;
+        GameState.selectedSong = chapter.songId;
+        GameState.selectedDiff = chapter.diff;
+        startGame();
+    });
+}
+
+let _storyDialogs = [];
+let _storyDialogIdx = 0;
+let _storyDialogCallback = null;
+let _typewriterInterval = null;
+
+function showStoryDialog(dialogs, idx, callback) {
+    _storyDialogs = dialogs;
+    _storyDialogIdx = idx;
+    _storyDialogCallback = callback;
+
+    const overlay = document.getElementById('story-dialog');
+    overlay.classList.add('show');
+
+    displayDialog(idx);
+}
+
+function displayDialog(idx) {
+    if (idx >= _storyDialogs.length) {
+        document.getElementById('story-dialog').classList.remove('show');
+        if (_storyDialogCallback) _storyDialogCallback();
+        return;
+    }
+
+    const dialog = _storyDialogs[idx];
+    document.getElementById('story-char').textContent = dialog.char;
+
+    // Typewriter effect
+    const textEl = document.getElementById('story-text');
+    textEl.textContent = '';
+    let charIdx = 0;
+    if (_typewriterInterval) clearInterval(_typewriterInterval);
+    _typewriterInterval = setInterval(() => {
+        if (charIdx < dialog.text.length) {
+            textEl.textContent += dialog.text[charIdx];
+            charIdx++;
+        } else {
+            clearInterval(_typewriterInterval);
+        }
+    }, 30);
+}
+
+document.getElementById('story-dialog').addEventListener('click', () => {
+    if (_typewriterInterval) {
+        // Skip to end of current dialog
+        clearInterval(_typewriterInterval);
+        _typewriterInterval = null;
+        document.getElementById('story-text').textContent = _storyDialogs[_storyDialogIdx].text;
+    } else {
+        // Next dialog
+        _storyDialogIdx++;
+        displayDialog(_storyDialogIdx);
+    }
+});
+
+// ===== 设置界面 =====
+function loadSettingsUI() {
+    const s = GameState.settings;
+    document.getElementById('vol-music').value = s.musicVol;
+    document.getElementById('vol-music-val').textContent = s.musicVol;
+    document.getElementById('vol-sfx').value = s.sfxVol;
+    document.getElementById('vol-sfx-val').textContent = s.sfxVol;
+    document.getElementById('audio-offset').value = s.offset;
+    document.getElementById('audio-offset-val').textContent = s.offset;
+    document.getElementById('note-speed').value = s.speed;
+    document.getElementById('note-speed-val').textContent = (s.speed / 10).toFixed(1) + 'x';
+    document.getElementById('bg-dim').value = s.bgDim;
+    document.getElementById('bg-dim-val').textContent = s.bgDim + '%';
+
+    for (let i = 0; i < 4; i++) {
+        document.getElementById(`key-${i}`).textContent = s.keys[i].toUpperCase();
+    }
+
+    document.getElementById('toggle-effects').className = `toggle-switch ${s.showEffects ? 'active' : ''}`;
+    document.getElementById('toggle-hitsound').className = `toggle-switch ${s.hitSound ? 'active' : ''}`;
+    document.getElementById('skin-select').value = s.skin;
+    document.getElementById('judge-pos').value = s.judgePos;
+}
+
+function updateSetting(key, value) {
+    switch (key) {
+        case 'musicVol':
+            GameState.settings.musicVol = parseInt(value);
+            document.getElementById('vol-music-val').textContent = value;
+            audio.updateVolumes();
+            break;
+        case 'sfxVol':
+            GameState.settings.sfxVol = parseInt(value);
+            document.getElementById('vol-sfx-val').textContent = value;
+            audio.updateVolumes();
+            break;
+        case 'offset':
+            GameState.settings.offset = parseInt(value);
+            document.getElementById('audio-offset-val').textContent = value;
+            break;
+        case 'speed':
+            GameState.settings.speed = parseInt(value);
+            document.getElementById('note-speed-val').textContent = (value / 10).toFixed(1) + 'x';
+            break;
+        case 'bgDim':
+            GameState.settings.bgDim = parseInt(value);
+            document.getElementById('bg-dim-val').textContent = value + '%';
+            break;
+        case 'skin':
+            GameState.settings.skin = value;
+            break;
+        case 'judgePos':
+            GameState.settings.judgePos = value;
+            break;
+    }
+    GameState.save();
+}
+
+function toggleSwitch(el, key) {
+    el.classList.toggle('active');
+    GameState.settings[key] = el.classList.contains('active');
+    GameState.save();
+}
+
+// ===== 按键绑定 =====
+let _bindingKey = -1;
+
+function startKeyBind(index) {
+    if (_bindingKey >= 0) {
+        document.getElementById(`key-${_bindingKey}`).classList.remove('listening');
+    }
+    _bindingKey = index;
+    document.getElementById(`key-${index}`).classList.add('listening');
+    document.getElementById(`key-${index}`).textContent = '...';
+}
+
+// ===== 游戏控制 =====
+function startGame() {
+    if (!GameState.selectedSong) {
+        showNotification('请先选择一首曲目');
+        return;
+    }
+
+    const songId = GameState.selectedSong;
+    const diff = GameState.selectedDiff;
+    const song = SongDatabase.songs[songId];
+
+    if (!song || !song.diffs[diff]) {
+        showNotification('所选难度不可用');
+        return;
+    }
+
+    audio.customAudioBuffer = null; // Reset custom audio unless explicitly set
+
+    goToScene('game-scene');
+    setTimeout(() => {
+        game.resize();
+        game.start(songId, diff);
+    }, 300);
+}
+
+function togglePause() {
+    if (!game.isRunning) return;
+    if (game.isPaused) {
+        resumeGame();
+    } else {
+        game.pause();
+        document.getElementById('pause-modal').classList.add('show');
+    }
+}
+
+function resumeGame() {
+    document.getElementById('pause-modal').classList.remove('show');
+    // 3-2-1 countdown could be added here
+    setTimeout(() => {
+        game.resume();
+    }, 300);
+}
+
+function restartGame() {
+    document.getElementById('pause-modal').classList.remove('show');
+    document.getElementById('result-modal').classList.remove('show');
+    game.destroy();
+    setTimeout(() => {
+        game.start(GameState.selectedSong, GameState.selectedDiff);
+    }, 200);
+}
+
+function quitGame() {
+    document.getElementById('pause-modal').classList.remove('show');
+    document.getElementById('result-modal').classList.remove('show');
+    game.destroy();
+    goToScene('select-scene');
+}
+
+// ===== 文件导入 =====
+function importChart(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+
+            // Expected format: { title, artist, bpm, notes: [{time, lane, holdDuration?}] }
+            if (!data.notes || !Array.isArray(data.notes)) {
+                // Try to parse as simple array of notes
+                if (Array.isArray(data)) {
+                    addCustomSong('Imported Chart', 'Unknown', 120, data);
+                } else {
+                    showNotification('✗ 无效的谱面格式');
+                    return;
+                }
+            } else {
+                addCustomSong(
+                    data.title || file.name,
+                    data.artist || 'Unknown',
+                    data.bpm || 120,
+                    data.notes,
+                    data.diffs
+                );
+            }
+
+            showNotification('✓ 谱面导入成功: ' + (data.title || file.name));
+            renderSongList();
+        } catch (err) {
+            // Try parsing as osu format (simplified)
+            try {
+                const notes = parseOsuFormat(e.target.result);
+                addCustomSong(file.name.replace(/\.[^.]+$/, ''), 'Imported', 120, notes);
+                showNotification('✓ 谱面导入成功');
+                renderSongList();
+            } catch (err2) {
+                showNotification('✗ 谱面解析失败');
+            }
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function parseOsuFormat(text) {
+    const notes = [];
+    const lines = text.split('\n');
+    let inHitObjects = false;
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed === '[HitObjects]') {
+            inHitObjects = true;
+            continue;
+        }
+        if (trimmed.startsWith('[') && trimmed !== '[HitObjects]') {
+            inHitObjects = false;
+            continue;
+        }
+        if (inHitObjects && trimmed) {
+            const parts = trimmed.split(',');
+            if (parts.length >= 3) {
+                const x = parseInt(parts[0]);
+                const time = parseInt(parts[2]);
+                const lane = Math.min(3, Math.floor(x / 128));
+
+                const note = { time, lane };
+
+                // Check for hold note (type bit 7)
+                if (parts.length >= 6) {
+                    const type = parseInt(parts[3]);
+                    if (type & 128) {
+                        const endTime = parseInt(parts[5].split(':')[0]);
+                        if (endTime > time) {
+                            note.holdDuration = endTime - time;
+                        }
+                    }
+                }
+
+                notes.push(note);
+            }
+        }
+    }
+
+    notes.sort((a, b) => a.time - b.time);
+    return notes;
+}
+
+function addCustomSong(title, artist, bpm, notes, diffs) {
+    const id = 'custom_' + Date.now();
+
+    if (diffs) {
+        const songDiffs = {};
+        for (const d in diffs) {
+            songDiffs[d] = {
+                level: diffs[d].level || 5,
+                notes: diffs[d].notes || notes
+            };
+        }
+        SongDatabase.songs[id] = { title, artist, bpm, icon: '📄', diffs: songDiffs };
+    } else {
+        SongDatabase.songs[id] = {
+            title, artist, bpm, icon: '📄',
+            diffs: {
+                hard: { level: 5, notes: notes }
+            }
+        };
+    }
+
+    // Add to a custom pack
+    let customPack = SongDatabase.packs.find(p => p.id === 'custom');
+    if (!customPack) {
+        customPack = { id: 'custom', name: '自定义曲目', desc: '导入的自定义曲目', icon: '📄', songs: [] };
+        SongDatabase.packs.push(customPack);
+    }
+    customPack.songs.push(id);
+
+    return id;
+}
+
+function importAudio(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    showLoading('加载音频文件...');
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        audio.loadCustomAudio(e.target.result).then(() => {
+            hideLoading();
+        }).catch(() => {
+            hideLoading();
+        });
+    };
+    reader.readAsArrayBuffer(file);
+    event.target.value = '';
+}
+
+function importPack(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+
+            // Expected format: { name, desc, icon, songs: [{ title, artist, bpm, diffs: {...} }] }
+            if (!data.songs || !Array.isArray(data.songs)) {
+                showNotification('✗ 无效的曲包格式');
+                return;
+            }
+
+            const packId = 'pack_' + Date.now();
+            const songIds = [];
+
+            data.songs.forEach(songData => {
+                const sid = addCustomSong(
+                    songData.title || 'Unknown',
+                    songData.artist || 'Unknown',
+                    songData.bpm || 120,
+                    songData.notes || [],
+                    songData.diffs
+                );
+                songIds.push(sid);
+            });
+
+            SongDatabase.packs.push({
+                id: packId,
+                name: data.name || file.name,
+                desc: data.desc || '导入的曲包',
+                icon: data.icon || '📦',
+                songs: songIds
+            });
+
+            showNotification(`✓ 曲包导入成功: ${data.name || file.name} (${songIds.length}首)`);
+            renderPacks();
+        } catch (err) {
+            showNotification('✗ 曲包解析失败');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+// ===== 通知系统 =====
+function showNotification(msg) {
+    const el = document.getElementById('notification');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function showLoading(text) {
+    document.getElementById('loading-text').textContent = text || '加载中...';
+    document.getElementById('loading').classList.add('show');
+}
+
+function hideLoading() {
+    document.getElementById('loading').classList.remove('show');
+}
+
+// ============================================
+// ===== 键盘输入处理 =====
+// ============================================
+
+document.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+
+    // Key binding mode
+    if (_bindingKey >= 0) {
+        GameState.settings.keys[_bindingKey] = key;
+        document.getElementById(`key-${_bindingKey}`).textContent = key.toUpperCase();
+        document.getElementById(`key-${_bindingKey}`).classList.remove('listening');
+        _bindingKey = -1;
+        GameState.save();
+        return;
+    }
+
+    // Game input
+    if (game.isRunning && !game.isPaused) {
+        const laneIdx = GameState.settings.keys.indexOf(key);
+        if (laneIdx >= 0) {
+            e.preventDefault();
+            game.pressLane(laneIdx);
+        }
+    }
+
+    // Escape to pause/back
+    if (key === 'escape') {
+        if (game.isRunning) {
+            togglePause();
+        } else if (GameState.currentScene !== 'title-scene' && GameState.currentScene !== 'main-scene') {
+            goToScene('main-scene');
+        }
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    const key = e.key.toLowerCase();
+    if (game.isRunning) {
+        const laneIdx = GameState.settings.keys.indexOf(key);
+        if (laneIdx >= 0) {
+            game.releaseLane(laneIdx);
+        }
+    }
+});
+
+// ===== 触摸支持 =====
+document.getElementById('game-canvas').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (const touch of e.changedTouches) {
+        const lane = Math.floor((touch.clientX - game.fieldX) / game.laneWidth);
+        game.pressLane(lane);
+    }
+}, { passive: false });
+
+document.getElementById('game-canvas').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    for (const touch of e.changedTouches) {
+        const lane = Math.floor((touch.clientX - game.fieldX) / game.laneWidth);
+        game.releaseLane(lane);
+    }
+}, { passive: false });
+
+// ============================================
+// ===== 初始化 =====
+// ============================================
+
+window.addEventListener('load', () => {
+    // Load saved data
+    GameState.load();
+
+    // Init particle system
+    new ParticleSystem();
+
+    // CanvasRenderingContext2D.roundRect polyfill
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (typeof r === 'number') r = [r];
+            const radii = r.map(v => Math.min(v, w / 2, h / 2));
+            const rad = radii[0] || 0;
+            this.moveTo(x + rad, y);
+            this.lineTo(x + w - rad, y);
+            this.quadraticCurveTo(x + w, y, x + w, y + rad);
+            this.lineTo(x + w, y + h - rad);
+            this.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+            this.lineTo(x + rad, y + h);
+            this.quadraticCurveTo(x, y + h, x, y + h - rad);
+            this.lineTo(x, y + rad);
+            this.quadraticCurveTo(x, y, x + rad, y);
+            this.closePath();
+        };
+    }
+
+    // Title screen click anywhere
+    document.getElementById('title-scene').addEventListener('click', (e) => {
+        if (e.target.classList.contains('title-prompt') || e.target === document.getElementById('title-scene')) {
+            audio.init();
+            goToScene('main-scene');
+        }
+    });
+
+    console.log('🎵 RhythmVerse initialized');
+});
+
+</script>
+</body>
+</html>
